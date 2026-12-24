@@ -52,6 +52,7 @@ export const TECH_LOGOS: Record<string, TechLogo> = {
 
   // ORM & database tools
   "Prisma ORM": { slug: "prisma", themed: true },
+  Drizzle: { slug: "drizzle", themed: true },
 
   // AI & machine learning
   Python: { slug: "python" },

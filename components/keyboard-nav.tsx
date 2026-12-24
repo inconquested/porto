@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Keyboard, X } from "@phosphor-icons/react";
-import { useTheme } from "@/components/providers";
+import { useTheme } from "@/lib/theme";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -17,12 +17,13 @@ const SECTION_IDS = [
   "project",
   "skill",
   "education",
+  "certificate",
   "cta",
 ] as const;
 
 /**
  * Global keyboard navigation (Task: "keyboard navigations for ease").
- * - 1..7  jump to a section        - J / K  next / previous section
+ * - 1..8  jump to a section        - J / K  next / previous section
  * - T     toggle theme             - M      toggle the menu
  * - ?     shortcut help overlay    - Esc    close the overlay
  * A small [keyboard] affordance (desktop only) opens the same help.
@@ -115,19 +116,10 @@ export function KeyboardNav() {
           e.preventDefault();
           scrollToTop();
           break;
-        case "t": {
+        case "t":
           e.preventDefault();
-          // Seed the circular reveal from the on-screen toggle so keyboard and
-          // pointer activation animate from the same origin.
-          const toggle = document.getElementById("theme-toggle");
-          if (toggle) {
-            const r = toggle.getBoundingClientRect();
-            toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-          } else {
-            toggleTheme();
-          }
+          toggleTheme();
           break;
-        }
         case "m": {
           const btn = document.querySelector<HTMLButtonElement>(".sm-toggle");
           if (btn) {
@@ -144,7 +136,7 @@ export function KeyboardNav() {
   }, [helpOpen, goRelative, scrollToTop, scrollToId, toggleTheme]);
 
   const rows: { keys: string[]; label: string }[] = [
-    { keys: ["1", "-", "7"], label: t("sections") },
+    { keys: ["1", "–", "8"], label: t("sections") },
     { keys: ["J", "K"], label: t("nav") },
     { keys: ["G"], label: t("top") },
     { keys: ["T"], label: t("theme") },

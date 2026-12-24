@@ -35,19 +35,7 @@
  *       sizes="(min-width: 768px) 33vw, 100vw"
  *     />
  *   </DitherImageFrame>
- *   <DitherImageCaption>Apple wallpaper, dithered</DitherImageCaption>
  * </DitherImage>
- * ```
- *
- * Partial dither (masked clean layer + optional `invertOnLight`):
- *
- * ```tsx
- * <DitherImageReveal className="size-72 overflow-hidden rounded-xl">
- *   <DitherImageFrame invertOnLight size="lg" aspectRatio="square">
- *     <DitherImageContent src="/photo.jpg" alt="" fill sizes="288px" />
- *   </DitherImageFrame>
- *   <DitherImageOverlay src="/photo.jpg" alt="" fill sizes="288px" from={0} to={65} />
- * </DitherImageReveal>
  * ```
  *
  * ## Notes
@@ -56,8 +44,7 @@
  *   paints the dot matrix via a `::after` pseudo-element, which `<img>` /
  *   `<video>` elements do not render.
  * - The wrapper applies `filter: grayscale() brightness() blur() contrast()`
- *   to all children. Render captions / overlay text **outside** the
- *   `DitherImageFrame` (as `DitherImageCaption` does) so they stay crisp.
+ *   to all children, so keep captions/overlay text outside the frame.
  * - `background: #000` ships from the plugin to give the `screen` blend-mode
  *   something to lift against. Override with an inline background if needed.
  *
@@ -77,8 +64,6 @@ import { cn } from "@/lib/utils"
 
 /** Cell size of the underlying dither matrix — maps to plugin `--dither-cell-*` theme tokens. */
 export type DitherSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
-
-const NUMERIC_SIZE_RE = /^\d+$/
 
 const DITHER_SIZE_CLASS: Record<DitherSize, string> = {
   xs: "dither-xs",
@@ -267,163 +252,6 @@ const DitherImageFrame = forwardRef<HTMLDivElement, DitherImageFrameProps>(
 )
 DitherImageFrame.displayName = "DitherImageFrame"
 
-/* ─── Reveal stage ─────────────────────────────────────────────────────── */
-
-export type DitherImageRevealProps = ComponentProps<"div"> & {
-  /** Tailwind size shorthand (`72` → `size-72`). Non-numeric strings are applied as extra classes. */
-  size?: number | string
-}
-
-/**
- * Positioning stage for partial dither: stacks the dithered frame with a
- * masked clean `DitherImageOverlay` as siblings inside `relative overflow-hidden`.
- */
-const DitherImageReveal = forwardRef<HTMLDivElement, DitherImageRevealProps>(
-  function DitherImageReveal({ className, size, ...props }, ref) {
-    let sizeClass: string | undefined
-    if (size !== undefined) {
-      if (typeof size === "number") {
-        sizeClass = `size-${size}`
-      } else if (NUMERIC_SIZE_RE.test(size)) {
-        sizeClass = `size-${size}`
-      } else {
-        sizeClass = size
-      }
-    }
-
-    return (
-      <div
-        className={cn("relative overflow-hidden", sizeClass, className)}
-        data-slot="dither-image-reveal"
-        ref={ref}
-        {...props}
-      />
-    )
-  }
-)
-DitherImageReveal.displayName = "DitherImageReveal"
-
-/* ─── Overlay (masked clean copy) ─────────────────────────────────────── */
-
-export type DitherRevealDirection =
-  | "l"
-  | "r"
-  | "t"
-  | "b"
-  /** Top-left → bottom-right diagonal (clean top-left). */
-  | "tl-br"
-  /** Top-right → bottom-left diagonal (clean top-right). */
-  | "tr-bl"
-  /** Bottom-left → top-right diagonal (clean bottom-left). */
-  | "bl-tr"
-  /** Bottom-right → top-left diagonal (clean bottom-right). */
-  | "br-tl"
-  | "radial"
-
-export type DitherImageOverlayProps = Omit<ImageProps, "style"> & {
-  /**
-   * Mask axis: clean image strongest where the gradient starts.
-   * Axis-aligned: `l` | `r` | `t` | `b`; diagonals: `tl-br` | `tr-bl` | `bl-tr` | `br-tl`; `radial`.
-   * Default `"r"` (clean left → dither right).
-   */
-  direction?: DitherRevealDirection
-  /** Mask start % (0–100). Default `0`. */
-  from?: number
-  /** Mask end % (0–100). Default `65`. */
-  to?: number
-  /** Overrides typed mask utilities — use Tailwind `mask-*` classes or arbitrary values. */
-  maskClassName?: string
-  style?: CSSProperties
-}
-
-function revealMaskImage(
-  direction: DitherRevealDirection,
-  from: number,
-  to: number
-): string {
-  const a = Math.min(from, to)
-  const b = Math.max(from, to)
-  switch (direction) {
-    case "r":
-      return `linear-gradient(to right, black ${a}%, transparent ${b}%)`
-    case "l":
-      return `linear-gradient(to left, black ${a}%, transparent ${b}%)`
-    case "t":
-      return `linear-gradient(to bottom, black ${a}%, transparent ${b}%)`
-    case "b":
-      return `linear-gradient(to top, black ${a}%, transparent ${b}%)`
-    case "tl-br":
-      return `linear-gradient(to bottom right, black ${a}%, transparent ${b}%)`
-    case "tr-bl":
-      return `linear-gradient(to bottom left, black ${a}%, transparent ${b}%)`
-    case "bl-tr":
-      return `linear-gradient(to top right, black ${a}%, transparent ${b}%)`
-    case "br-tl":
-      return `linear-gradient(to top left, black ${a}%, transparent ${b}%)`
-    case "radial":
-      return `radial-gradient(circle at center, black ${a}%, transparent ${b}%)`
-    default: {
-      const _never: never = direction
-      return _never
-    }
-  }
-}
-
-function revealMaskStyle(
-  direction: DitherRevealDirection,
-  from: number,
-  to: number
-): CSSProperties {
-  const img = revealMaskImage(direction, from, to)
-  return {
-    WebkitMaskImage: img,
-    maskImage: img,
-    WebkitMaskSize: "100% 100%",
-    maskSize: "100% 100%",
-    WebkitMaskRepeat: "no-repeat",
-    maskRepeat: "no-repeat",
-  }
-}
-
-/**
- * Absolutely positioned clean copy of the image, masked so the dithered
- * layer underneath shows through where the mask is transparent.
- */
-const DitherImageOverlay = forwardRef<
-  HTMLImageElement,
-  DitherImageOverlayProps
->(function DitherImageOverlay(
-  {
-    className,
-    direction = "r",
-    from = 0,
-    to = 65,
-    maskClassName,
-    style,
-    ...props
-  },
-  ref
-) {
-  const typedMaskStyle =
-    maskClassName === undefined ? revealMaskStyle(direction, from, to) : {}
-
-  return (
-    <Image
-      className={cn(
-        "pointer-events-none absolute inset-0 h-full w-full object-cover",
-        maskClassName === undefined && "mask",
-        maskClassName,
-        className
-      )}
-      data-slot="dither-image-overlay"
-      ref={ref}
-      style={{ ...typedMaskStyle, ...style }}
-      {...props}
-    />
-  )
-})
-DitherImageOverlay.displayName = "DitherImageOverlay"
-
 /* ─── Image content ────────────────────────────────────────────────────── */
 
 export type DitherImageContentProps = ImageProps
@@ -458,36 +286,4 @@ const DitherImageContent = forwardRef<
 })
 DitherImageContent.displayName = "DitherImageContent"
 
-/* ─── Caption ──────────────────────────────────────────────────────────── */
-
-export type DitherImageCaptionProps = ComponentProps<"figcaption">
-
-/**
- * `<figcaption>` sibling to the frame. Renders **outside** the filtered
- * surface so text stays crisp and fully readable.
- */
-const DitherImageCaption = forwardRef<HTMLElement, DitherImageCaptionProps>(
-  function DitherImageCaption({ className, ...props }, ref) {
-    return (
-      <figcaption
-        className={cn(
-          "text-pretty text-muted-foreground text-sm leading-relaxed",
-          className
-        )}
-        data-slot="dither-image-caption"
-        ref={ref}
-        {...props}
-      />
-    )
-  }
-)
-DitherImageCaption.displayName = "DitherImageCaption"
-
-export {
-  DitherImage,
-  DitherImageCaption,
-  DitherImageContent,
-  DitherImageFrame,
-  DitherImageOverlay,
-  DitherImageReveal,
-}
+export { DitherImage, DitherImageContent, DitherImageFrame }

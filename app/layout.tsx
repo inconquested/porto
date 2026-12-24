@@ -7,11 +7,10 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { Providers } from "@/components/providers";
 import { PreloadProvider } from "@/components/preloader";
-import { RenderModeProvider, CSRDefer } from "@/components/render-mode";
 import StaggeredMenu from "@/components/StaggeredMenu";
 import { SiteControls } from "@/components/site-controls";
 import { KeyboardNav } from "@/components/keyboard-nav";
-import { MagicField } from "@/components/magic-field";
+import { Magnet } from "@/components/magnet";
 import { SurfaceSpotlight } from "@/components/surface-spotlight";
 import { SpellCursor } from "@/components/spell-cursor";
 
@@ -146,14 +145,45 @@ export default async function RootLayout({
   // The full page is server-rendered on first request and PreloadProvider
   // warms every asset before reveal, so SSR/CSR no longer diverge.
 
+  // Sidebar rendered as a project tree: top-level rows are directories, each
+  // holding a submenu of the section anchors (files) inside it.
   const menuItems = [
-    { label: t("home"), ariaLabel: "Home section", link: "#home" },
-    { label: t("about"), ariaLabel: "About section", link: "#about" },
-    { label: t("experience"), ariaLabel: "Experience section", link: "#experience" },
-    { label: t("project"), ariaLabel: "Projects section", link: "#project" },
-    { label: t("skill"), ariaLabel: "Skills section", link: "#skill" },
-    { label: t("education"), ariaLabel: "Education section", link: "#education" },
-    { label: t("cta"), ariaLabel: "Contact section", link: "#cta" },
+    {
+      label: "~",
+      ariaLabel: "Home and about",
+      link: "#home",
+      children: [
+        { label: t("home"), ariaLabel: "Home section", link: "#home" },
+        { label: t("about"), ariaLabel: "About section", link: "#about" },
+      ],
+    },
+    {
+      label: "work",
+      ariaLabel: "Work",
+      link: "#experience",
+      children: [
+        { label: t("experience"), ariaLabel: "Experience section", link: "#experience" },
+        { label: t("project"), ariaLabel: "Projects section", link: "#project" },
+        { label: t("skill"), ariaLabel: "Skills section", link: "#skill" },
+      ],
+    },
+    {
+      label: "education",
+      ariaLabel: "Education",
+      link: "#education",
+      children: [
+        { label: t("education"), ariaLabel: "Education section", link: "#education" },
+        { label: t("certificate"), ariaLabel: "Certificates section", link: "#certificate" },
+      ],
+    },
+    {
+      label: "contact",
+      ariaLabel: "Contact",
+      link: "#cta",
+      children: [
+        { label: t("cta"), ariaLabel: "Contact section", link: "#cta" },
+      ],
+    },
   ];
 
   const jsonLd = {
@@ -185,10 +215,20 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* No preconnect to fonts.gstatic.com: next/font self-hosts every font
+            at build time, so a third-party connection here would be pointless
+            (and would leak a request/cookie to another origin). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        {/* Mark a session-cached load before first paint so the preloader
+            curtain is never shown on reload/back-nav (see preloader.tsx). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{if(sessionStorage.getItem('mw-preloaded')==='1'){document.documentElement.classList.add('preloaded');}}catch(e){}})()",
+          }}
         />
       </head>
       {/* overflow-x-clip (not hidden): hidden turns <body> into its own scroll
@@ -208,15 +248,10 @@ export default async function RootLayout({
               "(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})()",
           }}
         />
-        <RenderModeProvider>
-          <NextIntlClientProvider messages={messages}>
-            <PreloadProvider>
+        <NextIntlClientProvider messages={messages}>
+          <PreloadProvider>
             <Providers>
               <div className="page-atmosphere" aria-hidden="true" />
-              {/* crawler/desktop: SSR immediate; mobile/poor: CSR after idle so text paints first */}
-              <CSRDefer>
-                <MagicField />
-              </CSRDefer>
 
               <div className="fixed top-0 left-0 w-full h-[100dvh] z-40 pointer-events-none">
                 <StaggeredMenu
@@ -234,18 +269,14 @@ export default async function RootLayout({
 
               <SiteControls />
               <KeyboardNav />
-              <CSRDefer>
-                <SurfaceSpotlight />
-              </CSRDefer>
-              <CSRDefer>
-                <SpellCursor />
-              </CSRDefer>
+              <SurfaceSpotlight />
+              <SpellCursor />
+              <Magnet />
 
               {children}
             </Providers>
-            </PreloadProvider>
-          </NextIntlClientProvider>
-        </RenderModeProvider>
+          </PreloadProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

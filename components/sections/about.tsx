@@ -1,19 +1,18 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useMotionValue, useReducedMotion, useSpring, type MotionProps } from "framer-motion";
 import { DitherImage, DitherImageContent, DitherImageFrame } from "@/components/ui/dither-image";
-import { TechLogo } from "@/components/tech-logo";
-import { Corners, EASE_OUT, Prompt, SectionHead, SectionShell, SectionTitle, TypeParagraph } from "@/components/section";
+import { Corners, EASE_OUT, Prompt, SectionShell, SectionTitle, TypeParagraph } from "@/components/section";
 import { GithubLogo, LinkedinLogo, XLogo, EnvelopeSimple } from "@phosphor-icons/react";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 // Local socials reused in footer/cta but kept here for about's anchor row
 const ABOUT_SOCIALS = [
   { label: "GitHub", href: "https://github.com/inconquested", Icon: GithubLogo },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/revan-aulia-8b119a398", Icon: LinkedinLogo },
-  { label: "X", href: "https://x.com/magicworks.dev", Icon: XLogo },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/revan-aulia", Icon: LinkedinLogo },
+  { label: "X", href: "https://x.com/fromspaces", Icon: XLogo },
   { label: "Email", href: "mailto:revanaulia1505ii@gmail.com", Icon: EnvelopeSimple },
 ] as const;
 
@@ -62,6 +61,9 @@ function SocialAnchors({ reduce }: { reduce: boolean | null }) {
 }
 
 function PortraitTerminal({ reduce }: { reduce: boolean | null }) {
+  // Clean (undithered) portrait shows on hover via CSS group-hover;
+  // click/tap pins it for touch + keyboard users.
+  const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const rx = useMotionValue(0);
   const ry = useMotionValue(0);
@@ -96,12 +98,40 @@ function PortraitTerminal({ reduce }: { reduce: boolean | null }) {
             <span>revan@magicworks</span>
             <span className="text-accent">~/portrait</span>
           </div>
-          <div className="mask-arch overflow-hidden" style={{ transform: "translateZ(30px)" }}>
+          <div
+            className="group mask-arch relative cursor-pointer select-none overflow-hidden"
+            style={{ transform: "translateZ(30px)" }}
+            role="button"
+            tabIndex={0}
+            aria-pressed={pinned}
+            aria-label="Toggle undithered portrait for Muhamad Revan Aulia"
+            onClick={() => setPinned((v) => !v)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setPinned((v) => !v);
+              }
+            }}
+          >
             <DitherImage className="w-full">
-              <DitherImageFrame aspectRatio="portrait" size="md" rounded={false} contrast={150} invertOnLight>
+              {/* Low-contrast source (a dim rainy street): the default crush
+                  muddies it, so lift brightness and pull contrast back toward
+                  the plugin's calm default instead of pushing it to 150. */}
+              <DitherImageFrame aspectRatio="portrait" size="md" rounded={false} contrast={110} brightness={1.12} invertOnLight>
                 <DitherImageContent src="/images/profile.jpeg" alt="Muhamad Revan Aulia, software developer and founder of Magicworks" fill sizes="360px" priority />
               </DitherImageFrame>
             </DitherImage>
+            <Image
+              src="/images/profile.jpeg"
+              alt=""
+              aria-hidden
+              fill
+              sizes="360px"
+              className={cn(
+                "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out",
+                pinned ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              )}
+            />
           </div>
           <p className="mt-3 px-1 font-mono text-[11px] text-muted-foreground" style={{ transform: "translateZ(20px)" }}>
             <span className="text-accent">&gt;</span> Muhamad Revan {"//"} Magicworks, Indonesia

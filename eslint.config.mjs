@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored/generated assets — not ours to lint (PDF.js worker ships minified).
+    "public/**",
   ]),
 ]);
 

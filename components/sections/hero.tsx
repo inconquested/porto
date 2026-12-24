@@ -4,11 +4,15 @@ import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { BracketButton, EASE_OUT, Subtitle } from "@/components/section";
-import { LoadLineFallback, usePreloaded } from "@/components/preloader";
+import { PRELOAD_HOLD_MS, usePreloaded } from "@/components/preloader";
 
+// No loading fallback: PixelBlast only mounts after preload (chunk already
+// warmed by PreloadProvider's HEAVY_CHUNK_LOADERS) and the curtain covers
+// the hero until then. A full-screen LoadLineFallback here mounted *over*
+// the main preloader mid-load, rewinding the visible % to its own counter.
 const PixelBlast = dynamic(() => import("@/components/PixelBlast"), {
   ssr: false,
-  loading: () => <LoadLineFallback />,
+  loading: () => null,
 });
 
 /** Mounts only after PreloadProvider finished fetching this chunk, so the
@@ -35,6 +39,21 @@ function PixelBlastDeferred() {
 
 export function Hero({ hero }: { hero: { main: string; subtitle: string; cta: string } }) {
   const reduce = useReducedMotion();
+  const preloaded = usePreloaded();
+  // Deliberately slow upward reveal: entrance starts once the curtain is
+  // lifting (hold + into the exit), each block rises from below while its
+  // blur clears — most of the travel happens as the panel uncovers it.
+  const revealBase = PRELOAD_HOLD_MS / 1000 + 0.4;
+  const reveal = (y: number, delay: number, duration: number, blur = 8) =>
+    reduce
+      ? { initial: false as const, animate: { opacity: 1, y: 0, filter: "blur(0px)" } }
+      : {
+          initial: { opacity: 0, y, filter: `blur(${blur}px)` },
+          animate: preloaded
+            ? { opacity: 1, y: 0, filter: "blur(0px)" }
+            : { opacity: 0, y, filter: `blur(${blur}px)` },
+          transition: { duration, ease: EASE_OUT, delay },
+        };
   const ref = useRef<HTMLElement>(null);
   const isCoarse = typeof window !== "undefined" ? window.matchMedia("(pointer: coarse)").matches : false;
   const disableParallax = !!reduce || isCoarse;
@@ -53,25 +72,26 @@ export function Hero({ hero }: { hero: { main: string; subtitle: string; cta: st
       <motion.div style={disableParallax ? undefined : { opacity: fgOpacity, y: fgY }} className="relative mx-auto w-full max-w-6xl">
         <div className="max-w-3xl">
           <motion.h1
-            initial={reduce ? false : { y: 14 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.08 }}
+            {...reveal(44, revealBase, 1.5, 12)}
             className="font-display text-[clamp(2.75rem,8.5vw,5.5rem)] leading-[0.95] tracking-tight [text-wrap:balance] will-change-transform"
-            style={{ opacity: 1 }}
           >
             {hero.main}
           </motion.h1>
-          <Subtitle text={hero.subtitle} className="mt-6 max-w-[56ch]" />
-          <div className="mt-6 flex flex-wrap gap-2" aria-label="At a glance">
+          <motion.div {...reveal(32, revealBase + 0.22, 1.3)}>
+            <Subtitle text={hero.subtitle} className="mt-6 max-w-[56ch]" />
+          </motion.div>
+          <motion.div
+            {...reveal(24, revealBase + 0.44, 1.2, 6)}
+            className="mt-6 flex flex-wrap gap-2"
+            aria-label="At a glance"
+          >
             <span className="chip text-accent">3 shipped systems</span>
             <span className="chip">Fullstack → AI</span>
             <span className="chip">Cimahi · Remote-ready</span>
             <span className="chip">Next.js · Laravel · Flutter</span>
-          </div>
+          </motion.div>
           <motion.div
-            initial={reduce ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.22 }}
+            {...reveal(20, revealBase + 0.66, 1.2, 6)}
             className="mt-8 flex flex-wrap items-center gap-3"
           >
             <BracketButton href="#project" reduce={reduce}>

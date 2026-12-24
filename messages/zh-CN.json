@@ -194,7 +194,8 @@
           "Supabase"
         ],
         "orm_and_database_tools": [
-          "Prisma ORM"
+          "Prisma ORM",
+          "Drizzle"
         ],
         "ai": [
           "Google Cloud AI",
@@ -236,6 +237,62 @@
         "description": "系统学习软件开发基础、算法、数据库、Web 开发，以及团队协作的软件开发实践。"
       }
     },
+    "certificate": {
+      "eyebrow": "ls certificates",
+      "title": "证书",
+      "subtitle": "已验证的资质与培训",
+      "verify": "查看证书",
+      "lists": [
+        {
+          "title": "Intermediate Assistant Web Developer - VBL - SMK Negeri 1 Cimahi",
+          "issuer": "Digital Talent Academy · Digital Talent Scholarship 2026",
+          "date": "11 Sep 2026",
+          "scope": "12.5 Jam Pelatihan",
+          "id": "212130361140-1/DTA/BLSDM.Komdigi/2026",
+          "file": "Intermediate Assistant Web Developer.pdf"
+        },
+        {
+          "title": "Perikatan Junior Achievement | IBM SkillsBuild: AI dan Kemahiran Masa Depan",
+          "issuer": "IBM SkillsBuild",
+          "date": "17 Sep 2026",
+          "scope": "",
+          "id": "PLAN-07E30BA697E1",
+          "file": "IBM SkillsBuild.pdf"
+        },
+        {
+          "title": "Fundamental of Assistant Web Developer - VBL - SMK Negeri 1 Cimahi",
+          "issuer": "Digital Talent Academy · Digital Talent Scholarship 2026",
+          "date": "14 Aug 2026",
+          "scope": "11.5 Jam Pelatihan",
+          "id": "212128851140-2/DTA/BLSDM.Komdigi/2026",
+          "file": "Fundamental of Assistant Web Developer.pdf"
+        },
+        {
+          "title": "Pengantar Mindset Digital 1 : Mengubah Masa Depan Anda Dengan Pola Pikir Digital",
+          "issuer": "Micro Skill · Digital Talent Scholarship 2026",
+          "date": "18 Jul 2026",
+          "scope": "2 Jam Pelatihan",
+          "id": "2299815850-26379/MS/BLSDM.Komdigi/2026",
+          "file": "Sertifikat_MUHAMAD REVAN AULIA_Pengantar Mindset Digital 1  Mengubah Masa Depan Anda Dengan Pola Pikir Digital.pdf"
+        },
+        {
+          "title": "Runnerup ITECH S8",
+          "issuer": "ITECH S8",
+          "date": "—",
+          "scope": "",
+          "id": "",
+          "file": "Runnerup ITECH S8.pdf"
+        },
+        {
+          "title": "Training ITECH S8",
+          "issuer": "ITECH S8",
+          "date": "—",
+          "scope": "",
+          "id": "",
+          "file": "Training ITECH S8.pdf"
+        }
+      ]
+    },
     "cta": {
       "eyebrow": "播下想法，收获产品。",
       "title": "有项目想法吗？",
@@ -250,6 +307,7 @@
     "project": "项目",
     "skill": "技能",
     "education": "教育",
+    "certificate": "证书",
     "cta": "联系我"
   },
   "Footer": {

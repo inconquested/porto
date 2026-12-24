@@ -335,34 +335,38 @@
   50.01%, 100% { opacity: 0; }
 }
 
-/* Theme switch — the incoming theme wipes in as a circle growing from the
-   toggle button (origin seeded via --theme-x/--theme-y in providers.tsx).
-   Falls back to an instant swap where View Transitions aren't supported. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+/* ── Theme switch — no global wipe, no central snapshot ─────────────────
+   The old approach ran a `startViewTransition` circle-wipe: it froze and
+   rasterised the whole document (9k+ px, filters, backdrop-filters) into two
+   snapshots, blocking the main thread ~700ms per toggle — the "jagged"
+   switch. That central mechanism is gone; the flip is now just the `.dark`
+   class toggle (lib/theme.ts).
+   The crossfade is deliberately NOT animated either. Flipping `.dark` makes
+   every element that carries a `transition-colors` (or the dither frames'
+   `transition-[filter]`) start its own transition at once: hundreds of
+   simultaneous animations kept the main thread busy ~1s after the click
+   (measured single-task flip 74ms vs a [136,173,81,91,90,72,74,71,83,82]
+   task storm with them on), which is what pinned the toggle's INP near 1.9s
+   under 4x throttle. Also tried and rejected: an `@property`-registered
+   palette transition on `html`; transitioning inherited custom properties
+   invalidates the whole document every frame and measured *worse*.
+   So the swap is made a single restyle+repaint: `toggleTheme` adds
+   `theme-flip` for one frame (lib/theme.ts), which suppresses every
+   transition below. The toggle button's icon morph is a JS (WAAPI) animation
+   and keeps running. */
+html.theme-flip *,
+html.theme-flip *::before,
+html.theme-flip *::after {
+  transition: none !important;
 }
-/* Hold the outgoing theme perfectly still underneath while the incoming theme
-   grows over it as a single crisp circle seeded at the toggle button. */
-::view-transition-old(root) {
-  z-index: 0;
-}
-::view-transition-new(root) {
-  z-index: 1;
-  animation: theme-reveal 0.58s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: var(--theme-x, 50%) var(--theme-y, 50%);
-}
-@keyframes theme-reveal {
-  from {
-    clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 50%));
-  }
-  to {
-    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 50%));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) { animation: none; }
+
+/* ── Dither, toned down in light mode ──────────────────────────────────
+   The Bayer dot overlay is the right weight on noir, but on "Archival
+   Printout" (light) it reads too heavy/scratchy over the photos. Fade the
+   plugin's dot overlay (--dither-opacity) there only; dark keeps it at 1.
+   Higher specificity than the `dither-*` utility, so it wins without !important. */
+:root:not(.dark) [data-slot="dither-image-frame"] {
+  --dither-opacity: 0.45;
 }
 
 /* Section-title "sheen" — a bar of accent light sweeps the letters on enter
@@ -473,9 +477,6 @@
   will-change: transform;
   animation: footer-marquee 36s linear infinite;
 }
-.footer-marquee:hover .footer-marquee__track {
-  animation-play-state: paused;
-}
 @keyframes footer-marquee {
   to {
     transform: translateX(-50%);
@@ -493,6 +494,60 @@
   }
   to {
     transform: translate3d(9%, 0, 0);
+  }
+}
+
+/* ── ASCII castle (footer bottom-left easter-egg) ─────────────────────── */
+/* A 2.5D stage that never skews the glyphs. Depth is a stepped text-shadow
+   extrusion (below); a translate-only parallax (framer spring) drifts the
+   whole stage with the pointer; each row carries a slow travelling glint so
+   the scene breathes. No rotateX/rotateY/translateZ — pixel-crisp grid. */
+.ascii-house-float {
+  position: relative;
+  animation: cottage-float 8s ease-in-out infinite alternate;
+}
+.ascii-house-stage {
+  will-change: transform;
+}
+/* Stepped extrusion: a stack of hard, un-blurred shadows down-right fakes a
+   solid slab behind the front face. Crisp at this size; fades with depth. */
+.ascii-house-art {
+  text-shadow:
+    1px 1px 0 rgba(99, 102, 241, 0.3),
+    2px 2px 0 rgba(99, 102, 241, 0.24),
+    3px 3px 0 rgba(99, 102, 241, 0.18),
+    4px 4px 0 rgba(99, 102, 241, 0.12),
+    5px 5px 0 rgba(99, 102, 241, 0.07);
+}
+/* Each row of the art sits on its own line and glints on a travelling delay
+   (--i), so a slow band of light sweeps down the castle without ever moving
+   the glyphs — no skew, no grid drift. */
+.ascii-house-line {
+  display: block;
+  animation: ascii-glint 9s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.28s);
+}
+@keyframes cottage-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes ascii-glint {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ascii-house-float,
+  .ascii-house-line {
+    animation: none;
   }
 }
 
@@ -526,10 +581,20 @@
   50% { opacity: 1; box-shadow: 0 0 15px 1px var(--accent-glow); }
 }
 
+/* ── Preloader curtain hidden on a session-cached load ───────────────────
+   layout.tsx runs a tiny inline script that adds `preloaded` to <html> when
+   this session already finished a full preload. Hiding the curtain here means
+   the reload/back-nav never flashes it, even in the window before React
+   hydrates and unmounts it for real. `!important` because the curtain is a
+   fixed, transformed motion element that must never paint on a cached load. */
+html.preloaded .preloader-curtain {
+  display: none !important;
+}
+
 /* ── Magic cursor (custom animated cursor, "magicworks" theme) ────────── */
-/* A rune ring + dot that replaces the native pointer. The .cursor-magic class
-   is toggled from spell-cursor.tsx only on fine pointers with motion allowed,
-   so touch / keyboard / reduced-motion users keep the native cursor intact. */
+/* A solid rune arrowhead that replaces the native pointer. The .cursor-magic
+   class is toggled from spell-cursor.tsx only on fine pointers with motion
+   allowed, so touch / keyboard / reduced-motion users keep the native cursor. */
 html.cursor-magic,
 html.cursor-magic * {
   cursor: none !important;
@@ -538,27 +603,37 @@ html.cursor-magic * {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 70;
+  /* Above every floating UI — the sidebar (40), controls (50), the CTA
+     contact popover (80) — but below the preloader curtain (100), so it stays
+     hidden during the first-load reveal. */
+  z-index: 90;
   opacity: 0;
-  border-radius: 9999px;
   pointer-events: none;
   will-change: transform;
 }
-.magic-cursor--ring {
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  border: 1px solid color-mix(in oklab, var(--accent) 70%, transparent);
-  box-shadow:
-    0 0 16px -2px var(--accent-glow),
-    inset 0 0 10px -6px var(--accent-glow);
+/* Solid arrowhead: a rounded triangle with a concave back edge. The -45deg base
+   rotation points the tip up-left like a native pointer; gsap adds the lean,
+   which is why the rotation lives on the svg (gsap transforms the parent). */
+.magic-cursor--arrow {
+  width: 26px;
+  height: 26px;
+  /* nudge the centre so the rotated tip lands on the real pointer position */
+  margin: -6px 0 0 -6px;
 }
-.magic-cursor--dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  background: var(--accent);
-  box-shadow: 0 0 10px 0 var(--accent-glow);
+.magic-cursor--arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-45deg);
+  filter: drop-shadow(0 0 5px var(--accent-glow));
+}
+.magic-cursor--arrow svg path {
+  fill: var(--accent);
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 /* ── Mobile choppy fix — reduce blur/composite cost below 768px + isolate offscreen paint ── */

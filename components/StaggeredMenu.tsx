@@ -7,6 +7,8 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
   link: string;
+  /** Present on category rows: renders as a collapsible submenu of `children`. */
+  children?: StaggeredMenuItem[];
 }
 export interface StaggeredMenuSocialItem {
   label: string;
@@ -51,6 +53,10 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 }: StaggeredMenuProps) => {
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const toggleGroup = useCallback((key: string) => {
+    setCollapsed((c) => ({ ...c, [key]: !c[key] }));
+  }, []);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const preLayersRef = useRef<HTMLDivElement | null>(null);
@@ -422,7 +428,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           className="staggered-menu-header absolute top-0 left-0 w-full flex items-center justify-between p-[2em] bg-transparent pointer-events-none z-20"
           aria-label="Main navigation header"
         >
-          <div className="sm-logo flex items-center select-none pointer-events-auto" aria-label="Logo">
+          <div className="sm-logo flex items-center select-none pointer-events-auto">
             <span className='font-serif font-bold'><span className="italic me-[0.2rem]">NaveR</span><span className="text-accent font-bold text-xl">|</span> <span className="font-mono">Magicworks</span></span>
           </div>
 
@@ -474,48 +480,115 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           className="staggered-menu-panel absolute top-0 right-0 h-full bg-[#0c0c0c] flex flex-col p-[6em_2em_2em_2em] overflow-y-auto z-10 pointer-events-auto"
           style={{ WebkitBackdropFilter: 'blur(12px)', backdropFilter: 'blur(12px)' }}
           aria-hidden={!open}
+          // inert while closed: the off-screen panel's links must leave the tab
+          // order and the accessibility tree, not just sit behind aria-hidden.
+          inert={!open}
         >
           <div className="sm-panel-inner flex-1 flex flex-col gap-5">
             <ul
-              className="sm-panel-list list-none m-0 p-0 flex flex-col gap-2"
+              className="sm-panel-list sm-tree list-none m-0 p-0 flex flex-col gap-2"
               role="list"
               data-numbering={displayItemNumbering || undefined}
             >
               {items && items.length ? (
-                items.map((it, idx) => (
-                  <li className="sm-panel-itemWrap relative overflow-hidden leading-none" key={it.label + idx}>
-                    <a
-                      className="sm-panel-item relative text-[#f5f5f0] font-mono font-normal cursor-pointer leading-[0.95] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline"
-                      href={it.link}
-                      aria-label={it.ariaLabel}
-                      data-index={idx + 1}
-                      onClick={(e) => {
-                        if (it.link.startsWith("#")) {
-                          e.preventDefault();
-                          closeMenu();
-                          const id = it.link;
-                          const el = document.querySelector(id) as HTMLElement | null;
-                          if (el) {
-                            // Lenis handles anchors, but fallback to native smooth
-                            el.scrollIntoView({ behavior: "smooth", block: "start" });
-                            history.pushState(null, "", id);
+                items.map((group, gi) => {
+                  const key = group.label + gi;
+                  if (group.children && group.children.length) {
+                    const isCollapsed = !!collapsed[key];
+                    return (
+                      <li className="sm-tree-group" key={key}>
+                        <button
+                          type="button"
+                          className="sm-tree-cat"
+                          aria-expanded={!isCollapsed}
+                          onClick={() => toggleGroup(key)}
+                        >
+                          <span className="sm-panel-itemLabel [transform-origin:50%_100%] will-change-transform">
+                            <span className={`sm-tree-caret${isCollapsed ? " is-closed" : ""}`} aria-hidden>
+                              ▾
+                            </span>
+                            {group.label}
+                            <span aria-hidden className="sm-tree-slash">/</span>
+                          </span>
+                        </button>
+                        <ul className={`sm-tree-children${isCollapsed ? " is-collapsed" : ""}`} role="list">
+                          {group.children.map((it, ci) => {
+                            const last = ci === group.children!.length - 1;
+                            return (
+                              <li
+                                className="sm-tree-leaf"
+                                key={it.label + ci}
+                                style={{ "--i": ci } as React.CSSProperties}
+                              >
+                                <a
+                                  className="sm-panel-item relative cursor-pointer leading-none uppercase no-underline"
+                                  href={it.link}
+                                  aria-label={it.ariaLabel}
+                                  onClick={(e) => {
+                                    if (it.link.startsWith("#")) {
+                                      e.preventDefault();
+                                      closeMenu();
+                                      const el = document.querySelector(it.link) as HTMLElement | null;
+                                      if (el) {
+                                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                        history.pushState(null, "", it.link);
+                                      } else {
+                                        window.location.hash = it.link;
+                                      }
+                                    } else {
+                                      closeMenu();
+                                    }
+                                  }}
+                                >
+                                  <span aria-hidden className="sm-tree-branch">
+                                    {last ? "└──" : "├──"}
+                                  </span>
+                                  <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
+                                    {it.label}
+                                  </span>
+                                </a>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li className="sm-tree-leaf sm-tree-root" key={key}>
+                      <a
+                        className="sm-panel-item relative cursor-pointer leading-none uppercase no-underline"
+                        href={group.link}
+                        aria-label={group.ariaLabel}
+                        onClick={(e) => {
+                          if (group.link.startsWith("#")) {
+                            e.preventDefault();
+                            closeMenu();
+                            const el = document.querySelector(group.link) as HTMLElement | null;
+                            if (el) {
+                              el.scrollIntoView({ behavior: "smooth", block: "start" });
+                              history.pushState(null, "", group.link);
+                            } else {
+                              window.location.hash = group.link;
+                            }
                           } else {
-                            window.location.hash = id;
+                            closeMenu();
                           }
-                        } else {
-                          closeMenu();
-                        }
-                      }}
-                    >
-                      <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
-                        {it.label}
-                      </span>
-                    </a>
-                  </li>
-                ))
+                        }}
+                      >
+                        <span aria-hidden className="sm-tree-branch">
+                          └──
+                        </span>
+                        <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
+                          {group.label}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })
               ) : (
                 <li className="sm-panel-itemWrap relative overflow-hidden leading-none" aria-hidden="true">
-                  <span className="sm-panel-item relative text-black font-semibold text-[4rem] cursor-pointer leading-none tracking-[-2px] uppercase transition-[background,color] duration-150 ease-linear inline-block no-underline pr-[1.4em]">
+                  <span className="sm-panel-item relative text-black font-semibold cursor-pointer leading-none uppercase inline-block no-underline pr-[1.4em]">
                     <span className="sm-panel-itemLabel inline-block [transform-origin:50%_100%] will-change-transform">
                       No items
                     </span>
@@ -585,31 +658,64 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .sm-socials-link:hover { color: var(--sm-accent, #ff0000); }
 .sm-scope .sm-panel-title { margin: 0; font-size: 1rem; font-weight: 600; color: #fff; text-transform: uppercase; }
 .sm-scope .sm-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.sm-scope .sm-panel-item { position: relative; color: #f5f5f0; font-family: var(--font-mono, monospace); font-weight: 400; font-size: clamp(1.5rem, 2.6vw, 2.05rem); cursor: pointer; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; transition: background 0.25s, color 0.25s, text-shadow 0.25s; display: inline-block; text-decoration: none; padding-right: 1.6em; max-width: 100%; overflow-wrap: anywhere; }
+.sm-scope .sm-panel-item { position: relative; color: #f5f5f0; font-family: var(--font-mono, monospace); font-weight: 400; font-size: clamp(0.98rem, 1.4vw, 1.18rem); cursor: pointer; line-height: 1.25; letter-spacing: -0.01em; text-transform: none; transition: background 0.25s, color 0.25s, text-shadow 0.25s; display: inline-block; text-decoration: none; padding-right: 1.6em; max-width: 100%; overflow-wrap: anywhere; }
 .sm-scope .sm-panel-itemLabel { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
 .sm-scope .sm-panel-item:hover { color: #6366f1; text-shadow: 0 0 14px rgba(99,102,241,0.5); }
-.sm-scope .sm-panel-item::before { content: "> "; color: rgba(99,102,241,0.75); }
 .sm-scope .sm-panel-list[data-numbering] { counter-reset: smItem; }
-.sm-scope .sm-panel-list[data-numbering] .sm-panel-item::after { counter-increment: smItem; content: counter(smItem, decimal-leading-zero); position: absolute; top: 0.55em; right: 0; font-size: 0.3em; font-weight: 400; color: var(--sm-accent, #ff0000); letter-spacing: 0; pointer-events: none; user-select: none; opacity: var(--sm-num-opacity, 0); }
+.sm-scope .sm-panel-list[data-numbering] .sm-panel-item::after { counter-increment: smItem; content: counter(smItem, decimal-leading-zero); position: absolute; top: 0.1em; right: 0; font-size: 0.62em; font-weight: 400; color: var(--sm-accent, #ff0000); letter-spacing: 0; pointer-events: none; user-select: none; opacity: var(--sm-num-opacity, 0); }
+
+/* ── Project-tree nav (TreeItem feedback) ───────────────────────────── */
+.sm-scope .sm-tree { gap: 0.9rem; }
+.sm-scope .sm-tree-cat { display: inline-flex; align-items: center; background: transparent; border: 0; padding: 0; cursor: pointer; color: #f5f5f0; font-family: var(--font-mono, monospace); font-size: clamp(1.02rem, 1.5vw, 1.24rem); letter-spacing: -0.01em; transition: color 0.25s; }
+.sm-scope .sm-tree-cat:hover { color: #6366f1; }
+.sm-scope .sm-tree-caret { display: inline-block; width: 1em; margin-right: 0.15em; color: rgba(99,102,241,0.9); transition: transform 0.25s ease; }
+.sm-scope .sm-tree-caret.is-closed { transform: rotate(-90deg); }
+.sm-scope .sm-tree-slash { color: rgba(99,102,241,0.7); }
+.sm-scope .sm-tree-children { position: relative; list-style: none; margin: 0.55rem 0 0 0.5rem; padding: 0 0 0 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; overflow: hidden; max-height: 40rem; transition: max-height 0.4s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease, margin-top 0.3s ease; }
+.sm-scope .sm-tree-children.is-collapsed { max-height: 0; opacity: 0; margin-top: 0; }
+/* Guide line: a hairline that draws itself downward as the group opens. */
+.sm-scope .sm-tree-children::before { content: ""; position: absolute; left: 0; top: 0.2em; bottom: 0.2em; width: 1px; background: rgba(99,102,241,0.28); transform: scaleY(0); transform-origin: top; }
+.sm-scope .sm-tree-children:not(.is-collapsed)::before { animation: tree-line-draw 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+/* Leaves slide in from the left, staggered by --i, as the group opens. */
+.sm-scope .sm-tree-children:not(.is-collapsed) > .sm-tree-leaf { animation: tree-leaf-in 0.42s cubic-bezier(0.22,1,0.36,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes tree-line-draw {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes tree-leaf-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.sm-scope .sm-tree-branch { color: rgba(99,102,241,0.55); margin-right: 0.55em; letter-spacing: 0; }
+.sm-scope .sm-tree-leaf .sm-panel-item { display: inline-flex; align-items: baseline; color: #d9d9de; }
+.sm-scope .sm-tree-root .sm-panel-item { color: #f5f5f0; }
+.sm-scope .sm-tree-leaf .sm-panel-item:hover,
+.sm-scope .sm-tree-root .sm-panel-item:hover { color: #6366f1; text-shadow: 0 0 14px rgba(99,102,241,0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .sm-scope .sm-tree-children::before { transform: none; animation: none; }
+  .sm-scope .sm-tree-children:not(.is-collapsed) > .sm-tree-leaf { animation: none; }
+}
 
 /* ── Responsive: panel goes full-bleed on tablet/mobile; item type scales so the
       longest localized label (e.g. es "Experiencia") always fits its column. ── */
 @media (max-width: 1024px) {
   .sm-scope .staggered-menu-panel { width: 100%; left: 0; right: 0; padding: 6em 2rem 2.5em 2rem; }
   .sm-scope .sm-prelayers { width: 100%; left: 0; right: 0; }
-  .sm-scope .sm-panel-item { font-size: clamp(2rem, 7vw, 3rem); }
+  .sm-scope .sm-tree .sm-panel-item { font-size: clamp(1.05rem, 3.4vw, 1.35rem); }
+  .sm-scope .sm-tree-cat { font-size: clamp(1.1rem, 3.6vw, 1.45rem); }
   .sm-scope .staggered-menu-header { padding: 1.75em 2em; }
 }
 @media (max-width: 640px) {
   .sm-scope .staggered-menu-panel { padding: 5.5em 1.4rem 2rem 1.4rem; }
-  .sm-scope .sm-panel-item { font-size: clamp(1.6rem, 8.5vw, 2.6rem); }
+  .sm-scope .sm-tree .sm-panel-item { font-size: clamp(1rem, 4vw, 1.25rem); }
+  .sm-scope .sm-tree-cat { font-size: clamp(1.05rem, 4.2vw, 1.35rem); }
   .sm-scope .sm-panel-inner { gap: 1rem; }
   .sm-scope .staggered-menu-header { padding: 1.4em 1.4em; }
   .sm-scope .sm-logo-img { height: 28px; }
 }
 @media (max-width: 380px) {
   .sm-scope .staggered-menu-panel { padding: 5em 1.15rem 1.75em 1.15rem; }
-  .sm-scope .sm-panel-item { font-size: clamp(1.5rem, 8vw, 2.1rem); }
+  .sm-scope .sm-tree .sm-panel-item { font-size: clamp(0.95rem, 3.8vw, 1.15rem); }
 }
       `}</style>
     </div>

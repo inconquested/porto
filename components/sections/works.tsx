@@ -64,6 +64,9 @@ export function WorksSection({ project }: { project: ProjectProps }) {
 }
 
 function WorkCard({ work, image, index, reduce, onStudy }: { work: Work; image: string; index: number; reduce: boolean | null; onStudy: (w: Work) => void }) {
+  // Clean (undithered) layer shows on hover via CSS; click/tap pins it so
+  // touch users (no hover) and keyboard users can toggle it too.
+  const [pinned, setPinned] = useState(false);
   const title = (work.title || "Untitled").slice(0, 120);
   const subtitle = (work.subtitle || "").slice(0, 160);
   const description = (work.description || "").slice(0, 420);
@@ -77,13 +80,37 @@ function WorkCard({ work, image, index, reduce, onStudy }: { work: Work; image: 
     >
       <motion.div whileHover={reduce ? undefined : { y: -8 }} transition={SPRING_SOFT} className="relative">
         <Corners />
-        <div className="mask-squircle relative overflow-hidden bg-surface-2">
+        <div
+          className="mask-squircle relative cursor-pointer select-none overflow-hidden bg-surface-2"
+          role="button"
+          tabIndex={0}
+          aria-pressed={pinned}
+          aria-label={`Toggle undithered image for ${title}`}
+          onClick={() => setPinned((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setPinned((v) => !v);
+            }
+          }}
+        >
           <DitherImage className="w-full">
             <DitherImageFrame aspectRatio="video" size="lg" rounded={false} contrast={140} invertOnLight>
               <DitherImageContent src={image} alt={`${work.title}, ${work.subtitle}`} fill priority sizes="(max-width: 768px) 100vw, 50vw" />
             </DitherImageFrame>
           </DitherImage>
-          <Image src={image} alt="" aria-hidden fill priority sizes="(max-width: 768px) 100vw, 50vw" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 ease-out group-hover:opacity-100" />
+          <Image
+            src={image}
+            alt=""
+            aria-hidden
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className={cn(
+              "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out",
+              pinned ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+            )}
+          />
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 80% at 28% 0%, rgba(255,255,255,0.14), transparent 58%)" }} />
         </div>
       </motion.div>

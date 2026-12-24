@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { useLocale } from "next-intl";
 import { useTransition } from "react";
-import { useTheme } from "@/components/providers";
+import { useTheme } from "@/lib/theme";
 import { setLocale } from "@/app/actions";
 import { cn } from "@/lib/utils";
 
@@ -86,18 +86,11 @@ function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
-  // Reveal originates from the button's center (correct even for keyboard
-  // activation, where pointer coords would be 0,0).
-  const onToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  };
-
   return (
     <button
       id="theme-toggle"
       type="button"
-      onClick={onToggle}
+      onClick={() => toggleTheme()}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={isDark}
       className="grid size-9 place-items-center rounded-full text-foreground transition-colors duration-200 hover:bg-accent/15 active:scale-95"
@@ -111,7 +104,12 @@ function ThemeToggle() {
         viewBox="0 0 32 32"
       >
         <clipPath id="site-theme-clip">
+          {/* initial={false}: render in the current theme's state on the first
+              paint. Without it framer animates from an undefined start, which
+              logs "<circle> attribute r: Expected length, 'undefined'" and
+              flashes the icon before it settles. */}
           <motion.path
+            initial={false}
             animate={{ y: isDark ? 10 : 0, x: isDark ? -12 : 0 }}
             transition={{ ease: "easeInOut", duration: 0.35 }}
             d="M0-5h30a1 1 0 0 0 9 13v24H0Z"
@@ -119,12 +117,14 @@ function ThemeToggle() {
         </clipPath>
         <g clipPath="url(#site-theme-clip)">
           <motion.circle
+            initial={false}
             animate={{ r: isDark ? 10 : 8 }}
             transition={{ ease: "easeInOut", duration: 0.35 }}
             cx="16"
             cy="16"
           />
           <motion.g
+            initial={false}
             animate={{
               rotate: isDark ? -100 : 0,
               scale: isDark ? 0.5 : 1,
