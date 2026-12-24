@@ -23,7 +23,7 @@ const SOCIALS = {
   linkedin: { label: "LinkedIn", handle: "in/revan-aulia", href: "https://www.linkedin.com/in/revan-aulia-8b119a398", Icon: LinkedinLogo },
   x: { label: "X", handle: "@magicworks", href: "https://x.com/50fromspaces", Icon: XLogo },
   email: { label: "Email", handle: "hello@naverdev.cloud", href: "mailto:revanaulia1505ii@gmail.com", Icon: EnvelopeSimple },
-  whatsapp: { label: "WhatsApp", handle: "+62 851 8727 7828", href: "https://wa.me/6285187287828", Icon: WhatsappLogo },
+  whatsapp: { label: "WhatsApp", handle: "+62 851 8727 7828", href: "https://wa.me/6285187277828", Icon: WhatsappLogo },
 } satisfies Record<string, { label: string; handle: string; href: string; Icon: PhosphorIcon }>;
 
 type ReachChannel = { key: string; label: string; handle: string; href: string; Icon: PhosphorIcon };
