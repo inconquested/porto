@@ -87,10 +87,10 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: [
         {
-          url: "/images/scenery_1.png",
-          width: 1200,
-          height: 630,
-          alt: "Magicworks — archival botanical cover",
+          url: "/images/profile.jpeg",
+          width: 864,
+          height: 1152,
+          alt: "Magicworks — Muhamad Revan Aulia",
         },
       ],
     },
@@ -98,7 +98,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: ["/images/scenery_1.png"],
+      images: ["/images/profile.jpeg"],
       creator: "@magicworks",
     },
     robots: {

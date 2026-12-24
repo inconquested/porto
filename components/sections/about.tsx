@@ -99,7 +99,7 @@ function PortraitTerminal({ reduce }: { reduce: boolean | null }) {
           <div className="mask-arch overflow-hidden" style={{ transform: "translateZ(30px)" }}>
             <DitherImage className="w-full">
               <DitherImageFrame aspectRatio="portrait" size="md" rounded={false} contrast={150} invertOnLight>
-                <DitherImageContent src="/images/scenery_1.png" alt="Muhamad Revan Aulia, software developer and founder of Magicworks" fill sizes="360px" priority />
+                <DitherImageContent src="/images/profile.jpeg" alt="Muhamad Revan Aulia, software developer and founder of Magicworks" fill sizes="360px" priority />
               </DitherImageFrame>
             </DitherImage>
           </div>

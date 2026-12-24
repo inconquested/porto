@@ -23,7 +23,7 @@ type Work = {
 
 import { PROJECT_IMAGES, WORK_IMAGES } from "@/lib/assets";
 
-/** Temporary cover per project (images/veritas|electa|rosa.png), keyed by
+/** Temporary cover per project (public/images/veritas|electa|rosa.png), keyed by
  *  title slug; unknown projects cycle the covers. */
 const projectImage = (title: string, i: number) =>
   PROJECT_IMAGES[title.trim().toLowerCase()] ?? WORK_IMAGES[i % WORK_IMAGES.length];
