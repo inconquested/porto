@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 // Local socials reused in footer/cta but kept here for about's anchor row
 const ABOUT_SOCIALS = [
   { label: "GitHub", href: "https://github.com/inconquested", Icon: GithubLogo },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/muhamad-revan-aulia", Icon: LinkedinLogo },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/revan-aulia", Icon: LinkedinLogo },
   { label: "X", href: "https://x.com/magicworks.dev", Icon: XLogo },
-  { label: "Email", href: "mailto:hello@magicworks.dev", Icon: EnvelopeSimple },
+  { label: "Email", href: "mailto:revanaulia1505ii@gmail.com", Icon: EnvelopeSimple },
 ] as const;
 
 function SocialAnchors({ reduce }: { reduce: boolean | null }) {
