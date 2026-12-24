@@ -41,9 +41,15 @@ export function PdfThumb({
           try {
             const pdfjs = await import("pdfjs-dist");
             pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-            const doc = await pdfjs.getDocument({ url: src }).promise;
-            if (cancelled) return doc.destroy();
-            destroy = () => void doc.destroy();
+            // pdfjs v6: teardown lives on the loading task — `PDFDocumentProxy`
+            // no longer exposes destroy() (only cleanup()), so keep the task.
+            const task = pdfjs.getDocument({ url: src });
+            const doc = await task.promise;
+            if (cancelled) {
+              void task.destroy();
+              return;
+            }
+            destroy = () => void task.destroy();
 
             const page = await doc.getPage(1);
             // Render at a fixed ~1100px on the long edge: crisp at any thumb size,

@@ -70,10 +70,6 @@ export function CertificateSection({ certificate }: { certificate: CertificatePr
                   {c.title}
                 </h3>
 
-                {c.scope ? (
-                  <p className="mt-3 font-mono text-xs tracking-wide text-accent/90">{c.scope}</p>
-                ) : null}
-
                 <div className="mt-auto flex flex-col pt-6">
                   {c.id ? (
                     <p className="truncate font-mono text-xs tracking-wide text-muted-foreground opacity-70">{c.id}</p>
