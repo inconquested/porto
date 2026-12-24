@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion, type MotionProps } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DitherImage, DitherImageContent, DitherImageFrame } from "@/components/ui/dither-image";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,12 @@ type Work = {
   case_study?: CaseStudy;
 };
 
-const WORK_IMAGES = ["/images/scenery_1.png", "/images/scenery_2.png", "/images/scenery_1.png"];
+import { PROJECT_IMAGES, WORK_IMAGES } from "@/lib/assets";
+
+/** Temporary cover per project (images/veritas|electa|rosa.png), keyed by
+ *  title slug; unknown projects cycle the covers. */
+const projectImage = (title: string, i: number) =>
+  PROJECT_IMAGES[title.trim().toLowerCase()] ?? WORK_IMAGES[i % WORK_IMAGES.length];
 
 export type ProjectProps = {
   eyebrow: string;
@@ -50,7 +55,7 @@ export function WorksSection({ project }: { project: ProjectProps }) {
       <SectionHead title={project.title} subtitle={project.subtitle} eyebrow={project.eyebrow} id="project-heading" />
       <div className="mt-16 grid gap-x-10 gap-y-20 md:grid-cols-2">
         {safeWorks.map((w, i) => (
-          <WorkCard key={`${w.title}-${i}`} work={w} image={WORK_IMAGES[i % WORK_IMAGES.length]} index={i} reduce={reduce} onStudy={setStudy} />
+          <WorkCard key={`${w.title}-${i}`} work={w} image={projectImage(w.title, i)} index={i} reduce={reduce} onStudy={setStudy} />
         ))}
       </div>
       <CaseStudyModal work={study} onClose={() => setStudy(null)} reduce={reduce} study={project.study} />
@@ -75,10 +80,10 @@ function WorkCard({ work, image, index, reduce, onStudy }: { work: Work; image: 
         <div className="mask-squircle relative overflow-hidden bg-surface-2">
           <DitherImage className="w-full">
             <DitherImageFrame aspectRatio="video" size="lg" rounded={false} contrast={140} invertOnLight>
-              <DitherImageContent src={image} alt={`${work.title}, ${work.subtitle}`} fill sizes="(max-width: 768px) 100vw, 50vw" />
+              <DitherImageContent src={image} alt={`${work.title}, ${work.subtitle}`} fill priority sizes="(max-width: 768px) 100vw, 50vw" />
             </DitherImageFrame>
           </DitherImage>
-          <Image src={image} alt="" aria-hidden fill sizes="(max-width: 768px) 100vw, 50vw" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 ease-out group-hover:opacity-100" />
+          <Image src={image} alt="" aria-hidden fill priority sizes="(max-width: 768px) 100vw, 50vw" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 ease-out group-hover:opacity-100" />
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 80% at 28% 0%, rgba(255,255,255,0.14), transparent 58%)" }} />
         </div>
       </motion.div>

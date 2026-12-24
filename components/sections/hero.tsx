@@ -1,33 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { BracketButton, EASE_OUT, Subtitle } from "@/components/section";
+import { LoadLineFallback, usePreloaded } from "@/components/preloader";
 
-const PixelBlast = dynamic(() => import("@/components/PixelBlast"), { ssr: false });
+const PixelBlast = dynamic(() => import("@/components/PixelBlast"), {
+  ssr: false,
+  loading: () => <LoadLineFallback />,
+});
 
+/** Mounts only after PreloadProvider finished fetching this chunk, so the
+ *  WebGL canvas is warm before the preloader reveals the page — no pop-in. */
 function PixelBlastDeferred() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const nav = navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number; hardwareConcurrency?: number };
-    if (nav.connection?.saveData) return;
-    if (nav.connection?.effectiveType && ["slow-2g", "2g", "3g"].includes(nav.connection.effectiveType)) return;
-    if (nav.deviceMemory && nav.deviceMemory <= 4) return;
-    if (typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4) return;
-    // skip entirely on coarse/mobile — WebGL diamond + ripples is the top mobile jank source
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-    if (window.matchMedia("(max-width: 768px)").matches) return;
-    const cb = () => setReady(true);
-    const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    if (w.requestIdleCallback) {
-      const iid = w.requestIdleCallback(cb, { timeout: 1500 });
-      return () => w.cancelIdleCallback?.(iid);
-    }
-    const t = globalThis.setTimeout(cb, 600);
-    return () => globalThis.clearTimeout(t);
-  }, []);
-  if (!ready) return null;
+  const preloaded = usePreloaded();
+  if (!preloaded) return null;
   return (
     <PixelBlast
       variant="diamond"

@@ -4,10 +4,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
 import { cn } from "@/lib/utils";
-import { isMobileHint } from "@/lib/render";
 import { Providers } from "@/components/providers";
+import { PreloadProvider } from "@/components/preloader";
 import { RenderModeProvider, CSRDefer } from "@/components/render-mode";
 import StaggeredMenu from "@/components/StaggeredMenu";
 import { SiteControls } from "@/components/site-controls";
@@ -143,8 +142,9 @@ export default async function RootLayout({
   const messages = await getMessages();
   const locale = await getLocale();
   const t = await getTranslations("Header");
-  const ua = (await headers()).get("user-agent") ?? "";
-  const initialCSR = isMobileHint(ua); // bot->false (SSR), mobile->true (CSR)
+  // No UA/headers() read: nothing here opts the page out of prerendering.
+  // The full page is server-rendered on first request and PreloadProvider
+  // warms every asset before reveal, so SSR/CSR no longer diverge.
 
   const menuItems = [
     { label: t("home"), ariaLabel: "Home section", link: "#home" },
@@ -208,8 +208,9 @@ export default async function RootLayout({
               "(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})()",
           }}
         />
-        <RenderModeProvider initialCSR={initialCSR}>
+        <RenderModeProvider>
           <NextIntlClientProvider messages={messages}>
+            <PreloadProvider>
             <Providers>
               <div className="page-atmosphere" aria-hidden="true" />
               {/* crawler/desktop: SSR immediate; mobile/poor: CSR after idle so text paints first */}
@@ -242,6 +243,7 @@ export default async function RootLayout({
 
               {children}
             </Providers>
+            </PreloadProvider>
           </NextIntlClientProvider>
         </RenderModeProvider>
       </body>

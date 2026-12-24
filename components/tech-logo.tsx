@@ -37,8 +37,7 @@ export function TechLogo({ tech }: { tech: string }) {
           aria-hidden
           width={18}
           height={18}
-          loading="lazy"
-          decoding="async"
+          loading="eager" decoding="sync" fetchPriority="high"
           className={cn(cls, "absolute inset-0 opacity-100 transition-opacity duration-500 ease-out will-change-[opacity] motion-reduce:transition-none dark:opacity-0")}
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -48,8 +47,7 @@ export function TechLogo({ tech }: { tech: string }) {
           aria-hidden
           width={18}
           height={18}
-          loading="lazy"
-          decoding="async"
+          loading="eager" decoding="sync" fetchPriority="high"
           className={cn(cls, "absolute inset-0 opacity-0 transition-opacity duration-500 ease-out will-change-[opacity] motion-reduce:transition-none dark:opacity-100")}
         />
       </span>
@@ -59,7 +57,7 @@ export function TechLogo({ tech }: { tech: string }) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/logos/${logo.slug}.svg`} alt="" aria-hidden width={18} height={18} loading="lazy" className={cls} />
+      <img src={`/logos/${logo.slug}.svg`} alt="" aria-hidden width={18} height={18} loading="eager" decoding="sync" fetchPriority="high" className={cls} />
     </>
   );
 }
