@@ -17,7 +17,7 @@ const LOCALES = [
 
 /**
  * Fixed terminal control strip (DESIGN.md, the command line):
- * an i18n language switch + the theme toggle (CRT Forest <-> Printout),
+ * an i18n language switch + the theme toggle (Terminal Noir <-> Printout),
  * both wired to the live app state. Sharp corners, mono type, no capsules.
  */
 export function SiteControls() {

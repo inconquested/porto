@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Subtitle, EASE_OUT, SPRING_SOFT } from "@/components/section";
 import {
@@ -20,9 +20,9 @@ import {
 
 const SOCIALS = {
   github: { label: "GitHub", handle: "@inconquested", href: "https://github.com/inconquested", Icon: GithubLogo },
-  linkedin: { label: "LinkedIn", handle: "in/muhamad-revan-aulia", href: "https://www.linkedin.com/in/muhamad-revan-aulia", Icon: LinkedinLogo },
+  linkedin: { label: "LinkedIn", handle: "in/revan-aulia", href: "https://www.linkedin.com/in/revan-aulia", Icon: LinkedinLogo },
   x: { label: "X", handle: "@magicworks", href: "https://x.com/50fromspaces", Icon: XLogo },
-  email: { label: "Email", handle: "hello@naverdev.cloud", href: "mailto:hello@naverdev.cloud", Icon: EnvelopeSimple },
+  email: { label: "Email", handle: "hello@naverdev.cloud", href: "mailto:revanaulia1505ii@gmail.com", Icon: EnvelopeSimple },
   whatsapp: { label: "WhatsApp", handle: "+62 851 8727 7828", href: "https://wa.me/6285187287828", Icon: WhatsappLogo },
 } satisfies Record<string, { label: string; handle: string; href: string; Icon: PhosphorIcon }>;
 
@@ -30,7 +30,7 @@ type ReachChannel = { key: string; label: string; handle: string; href: string; 
 const REACH_CHANNELS: ReachChannel[] = (["email", "whatsapp", "linkedin", "github", "x"] as const).map((k) => ({ key: k, ...SOCIALS[k] }));
 type PopoverPos = { left: number; placement: "up" | "down"; top?: number; bottom?: number };
 
-export function ReachOut({ reduce, label }: { reduce: boolean | null; label: string }) {
+export function ReachOut({ reduce, label, featured = false }: { reduce: boolean | null; label: string; featured?: boolean }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -180,7 +180,7 @@ export function ReachOut({ reduce, label }: { reduce: boolean | null; label: str
         whileHover={reduce ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={SPRING_SOFT}
-        className={cn("pill group relative gap-2 border border-accent px-6 py-3 text-[13px]", "text-foreground transition-colors duration-300 ease-out", "hover:bg-accent hover:text-accent-foreground", open && "bg-accent text-accent-foreground")}
+        className={cn("pill group relative gap-2 border border-accent px-6 py-3 text-[13px]", "text-foreground transition-colors duration-300 ease-out", "hover:bg-accent hover:text-accent-foreground", open && "bg-accent text-accent-foreground", featured && "cta-trigger")}
       >
         <span aria-hidden className={cn("transition-colors group-hover:text-accent-foreground", open ? "text-accent-foreground" : "text-accent")}>
           {">"}
@@ -196,25 +196,37 @@ export type CtaProps = { eyebrow: string; title: string; subtitle: string; butto
 
 export function CallToAction({ cta }: { cta: CtaProps }) {
   const reduce = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+  const titleY = useTransform(scrollYProgress, [0, 0.38], [64, 0]);
+  const titleRotateX = useTransform(scrollYProgress, [0, 0.38], [20, 0]);
+  const titleOpacity = useTransform(scrollYProgress, [0, 0.2, 0.38], [0, 0.55, 1]);
+  const signalX = useTransform(scrollYProgress, [0, 1], ["-55%", "55%"]);
+
   return (
-    <section id="cta" className="relative isolate mx-auto flex min-h-[70vh] w-full max-w-5xl scroll-mt-28 flex-col items-center justify-center overflow-hidden px-6 py-32 text-center">
-      <p className="chip mb-8 text-accent accent-glow">
-        <span className="mr-2 select-none font-mono text-accent accent-glow">{">"}</span>
-        {cta.eyebrow}
-      </p>
-      <motion.h2
-        initial={reduce ? false : { opacity: 0, y: 26 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.8, ease: EASE_OUT }}
-        className="mx-auto max-w-3xl font-display text-[clamp(2.6rem,7vw,5.5rem)] leading-[0.98] tracking-tight"
-        id="cta-heading"
-      >
-        {cta.title}
-      </motion.h2>
-      <Subtitle text={cta.subtitle} center className="mt-8" />
-      <div className="mt-12">
-        <ReachOut reduce={reduce} label={cta.button} />
+    <section ref={sectionRef} id="cta" aria-labelledby="cta-heading" className="cta-film relative isolate mx-4 min-h-[130svh] w-[calc(100%-2rem)] max-w-6xl scroll-mt-28 text-center text-white md:mx-auto md:w-full">
+      <div aria-hidden className="cta-film__wash absolute inset-0" />
+      <div className="cta-film__stage sticky top-20 flex min-h-[88svh] flex-col items-center justify-center overflow-hidden rounded-[1.5rem] px-6 py-24 md:top-24 md:min-h-[84svh] md:rounded-[2rem] md:px-16 md:py-32">
+        <div aria-hidden className="cta-film__frame absolute inset-4 rounded-[1.1rem] border border-white/10 md:inset-7 md:rounded-[1.35rem]" />
+        <motion.div aria-hidden className="cta-film__signal absolute inset-x-0 top-1/2 h-px" style={reduce ? undefined : { x: signalX }} />
+
+        <div className="relative z-[1] flex max-w-5xl flex-col items-center [transform-style:preserve-3d]">
+          <p className="mb-9 font-mono text-xs uppercase tracking-[0.24em] text-white/80">
+            <span aria-hidden className="mr-3 text-accent">{">"}</span>
+            {cta.eyebrow}
+          </p>
+          <motion.h2
+            id="cta-heading"
+            style={reduce ? undefined : { y: titleY, rotateX: titleRotateX, opacity: titleOpacity, transformPerspective: 1000 }}
+            className="mx-auto max-w-6xl font-display text-[clamp(3rem,7.5vw,7rem)] leading-[0.94] tracking-[-0.05em] text-white"
+          >
+            {cta.title}
+          </motion.h2>
+          <Subtitle text={cta.subtitle} center className="mt-8 max-w-[58ch] !text-white/80" />
+          <div className="mt-12">
+            <ReachOut reduce={reduce} label={cta.button} featured />
+          </div>
+        </div>
       </div>
     </section>
   );

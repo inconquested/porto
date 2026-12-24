@@ -1,0 +1,9 @@
+Typeface: Heming Variable
+Designer: Ádám Görzsöny
+Source archive: https://uncut.wtf/downloads/heming.ttf.zip?ref=uncut.wtf
+Typeface page: https://uncut.wtf/monospace/heming/
+
+UNCUT lists Heming as free for commercial and personal use, but notes that no
+specific license is provided. The archive did not include a separate license
+file. Fontesk also lists the typeface as free for commercial use:
+https://fontesk.com/heming-font/

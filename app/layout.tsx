@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Manrope, JetBrains_Mono } from "next/font/google";
+import { Manrope, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -15,21 +16,22 @@ import { MagicField } from "@/components/magic-field";
 import { SurfaceSpotlight } from "@/components/surface-spotlight";
 import { SpellCursor } from "@/components/spell-cursor";
 
-const playfairDisplay = Playfair_Display({
+const manrope = Manrope({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-body",
   display: "swap",
   preload: true,
   fallback: ["Georgia", "serif"],
   adjustFontFallback: true,
 });
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-body",
+const heming = localFont({
+  src: "../public/fonts/heming-variable.ttf",
+  variable: "--font-display",
   display: "swap",
+  weight: "300 700",
   preload: true,
-  fallback: ["system-ui", "sans-serif"],
+  fallback: ["ui-monospace", "monospace"],
 });
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -176,8 +178,8 @@ export default async function RootLayout({
       dir={locale === "ar" || locale === "he" ? "rtl" : "ltr"}
       className={cn(
         "h-full antialiased font-sans",
-        playfairDisplay.variable,
         manrope.variable,
+        heming.variable,
         jetbrainsMono.variable,
       )}
       suppressHydrationWarning
@@ -209,7 +211,7 @@ export default async function RootLayout({
         <RenderModeProvider initialCSR={initialCSR}>
           <NextIntlClientProvider messages={messages}>
             <Providers>
-              <div className="crt" aria-hidden="true" />
+              <div className="page-atmosphere" aria-hidden="true" />
               {/* crawler/desktop: SSR immediate; mobile/poor: CSR after idle so text paints first */}
               <CSRDefer>
                 <MagicField />
