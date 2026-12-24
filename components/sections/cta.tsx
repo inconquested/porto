@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Subtitle, EASE_OUT, SPRING_SOFT } from "@/components/section";
+import { AccentTitle, EASE_OUT, Prompt, SectionShell, SectionTitle, SPRING_SOFT, Subtitle } from "@/components/section";
 import {
   GithubLogo,
   LinkedinLogo,
@@ -30,7 +30,7 @@ type ReachChannel = { key: string; label: string; handle: string; href: string; 
 const REACH_CHANNELS: ReachChannel[] = (["email", "whatsapp", "linkedin", "github", "x"] as const).map((k) => ({ key: k, ...SOCIALS[k] }));
 type PopoverPos = { left: number; placement: "up" | "down"; top?: number; bottom?: number };
 
-export function ReachOut({ reduce, label, featured = false }: { reduce: boolean | null; label: string; featured?: boolean }) {
+export function ReachOut({ reduce, label }: { reduce: boolean | null; label: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -180,7 +180,7 @@ export function ReachOut({ reduce, label, featured = false }: { reduce: boolean 
         whileHover={reduce ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={SPRING_SOFT}
-        className={cn("pill group relative gap-2 border border-accent px-6 py-3 text-[13px]", "text-foreground transition-colors duration-300 ease-out", "hover:bg-accent hover:text-accent-foreground", open && "bg-accent text-accent-foreground", featured && "cta-trigger")}
+        className={cn("pill group relative gap-2 border border-accent px-6 py-3 text-[13px]", "text-foreground transition-colors duration-300 ease-out", "hover:bg-accent hover:text-accent-foreground", open && "bg-accent text-accent-foreground")}
       >
         <span aria-hidden className={cn("transition-colors group-hover:text-accent-foreground", open ? "text-accent-foreground" : "text-accent")}>
           {">"}
@@ -196,38 +196,35 @@ export type CtaProps = { eyebrow: string; title: string; subtitle: string; butto
 
 export function CallToAction({ cta }: { cta: CtaProps }) {
   const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
-  const titleY = useTransform(scrollYProgress, [0, 0.38], [64, 0]);
-  const titleRotateX = useTransform(scrollYProgress, [0, 0.38], [20, 0]);
-  const titleOpacity = useTransform(scrollYProgress, [0, 0.2, 0.38], [0, 0.55, 1]);
-  const signalX = useTransform(scrollYProgress, [0, 1], ["-55%", "55%"]);
-
   return (
-    <section ref={sectionRef} id="cta" aria-labelledby="cta-heading" className="cta-film relative isolate mx-4 min-h-[130svh] w-[calc(100%-2rem)] max-w-6xl scroll-mt-28 text-center text-white md:mx-auto md:w-full">
-      <div aria-hidden className="cta-film__wash absolute inset-0" />
-      <div className="cta-film__stage sticky top-20 flex min-h-[88svh] flex-col items-center justify-center overflow-hidden rounded-[1.5rem] px-6 py-24 md:top-24 md:min-h-[84svh] md:rounded-[2rem] md:px-16 md:py-32">
-        <div aria-hidden className="cta-film__frame absolute inset-4 rounded-[1.1rem] border border-white/10 md:inset-7 md:rounded-[1.35rem]" />
-        <motion.div aria-hidden className="cta-film__signal absolute inset-x-0 top-1/2 h-px" style={reduce ? undefined : { x: signalX }} />
-
-        <div className="relative z-[1] flex max-w-5xl flex-col items-center [transform-style:preserve-3d]">
-          <p className="mb-9 font-mono text-xs uppercase tracking-[0.24em] text-white/80">
-            <span aria-hidden className="mr-3 text-accent">{">"}</span>
+    <SectionShell id="cta">
+      <div className="relative">
+        {/* subtle, almost invisible circular gradient behind the heading */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-0 aspect-square w-[min(90vw,44rem)] -translate-x-1/2 -translate-y-[24%] rounded-full opacity-60"
+          style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--accent) 9%, transparent) 0%, transparent 65%)" }}
+        />
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 26 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-90px" }}
+          transition={{ duration: 0.7, ease: EASE_OUT }}
+          className="relative text-center"
+        >
+          <p className="chip mb-6 justify-center text-accent accent-glow">
+            <Prompt />
             {cta.eyebrow}
           </p>
-          <motion.h2
-            id="cta-heading"
-            style={reduce ? undefined : { y: titleY, rotateX: titleRotateX, opacity: titleOpacity, transformPerspective: 1000 }}
-            className="mx-auto max-w-6xl font-display text-[clamp(3rem,7.5vw,7rem)] leading-[0.94] tracking-[-0.05em] text-white"
-          >
-            {cta.title}
-          </motion.h2>
-          <Subtitle text={cta.subtitle} center className="mt-8 max-w-[58ch] !text-white/80" />
-          <div className="mt-12">
-            <ReachOut reduce={reduce} label={cta.button} featured />
+          <SectionTitle id="cta-heading">
+            <AccentTitle raw={cta.title} />
+          </SectionTitle>
+          <Subtitle text={cta.subtitle} center />
+          <div className="mt-10 flex justify-center">
+            <ReachOut reduce={reduce} label={cta.button} />
           </div>
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </SectionShell>
   );
 }
