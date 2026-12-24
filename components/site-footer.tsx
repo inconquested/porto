@@ -20,8 +20,8 @@ const FOOTER_NAV = [
 const FOOTER_SOCIALS: { label: string; href: string; Icon: PhosphorIcon }[] = [
   { label: "GitHub", href: "https://github.com/inconquested", Icon: GithubLogo },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/muhamad-revan-aulia", Icon: LinkedinLogo },
-  { label: "Email", href: "mailto:hello@magicworks.dev", Icon: EnvelopeSimple },
-  { label: "X", href: "https://x.com/magicworks.dev", Icon: XLogo },
+  { label: "Email", href: "mailto:revanaulia1505ii@gmail.com", Icon: EnvelopeSimple },
+  { label: "X", href: "https://x.com/fromspaces", Icon: XLogo },
 ];
 
 function ColLabel({ children }: { children: React.ReactNode }) {
