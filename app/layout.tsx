@@ -13,6 +13,7 @@ import { KeyboardNav } from "@/components/keyboard-nav";
 import { Magnet } from "@/components/magnet";
 import { SurfaceSpotlight } from "@/components/surface-spotlight";
 import { SpellCursor } from "@/components/spell-cursor";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const manrope = Manrope({
   weight: "400",
@@ -277,6 +278,7 @@ export default async function RootLayout({
             </Providers>
           </PreloadProvider>
         </NextIntlClientProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
